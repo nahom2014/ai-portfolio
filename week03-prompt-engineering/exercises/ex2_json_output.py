@@ -34,11 +34,13 @@ Rules:
   Only summary_ja is always in Japanese.
 - Never state facts about the hotel (times, prices, facilities, availability).
   You don't know them. Say that staff will confirm the details.
+- cancel: the customer says they want to cancel, even if they also ask about refunds or fees.
+- question: the customer only asks about fees or policy, without asking to cancel.
 - urgency:
   - high: a problem happening now, a stay within 24 hours, or safety issues
   - medium: needs action, but not today
   - low: general questions
-
+  
 Example:
 <message>तपाईंको होटलमा नास्ता समावेश छ?</message>
 {
@@ -55,7 +57,7 @@ class InquiryResult(BaseModel):
     suggested_reply: str
     intent: Literal["booking", "change", "cancel", "question", "complaint", "other"]
     urgency: Literal["low", "medium", "high"]
-    summary_ja: str = Field(max_length=20)
+    summary_ja: str = Field(max_length=100)
 
 
 
