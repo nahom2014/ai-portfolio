@@ -1,0 +1,17 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: localdev
+      POSTGRES_DB: hotel
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "hotel"]
+      interval: 2s
+
+volumes:
+  dbdata:
