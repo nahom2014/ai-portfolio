@@ -1,7 +1,8 @@
+import os
 from datetime import date
 import httpx
 
-API_BASE = "http://127.0.0.1:8000"
+API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")
 
 
 def check_availability(check_in: str, guests: int, nights: int) -> str:

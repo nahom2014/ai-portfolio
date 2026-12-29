@@ -4,7 +4,7 @@ A chat assistant that checks room availability and makes, looks up, and cancels 
 It replies in the customer's language (tested in Japanese, English, Nepali, and Hindi) and
 never changes a booking until the customer clicks **Confirm**.
 
-Built with Python, the Claude API (tool use), FastAPI, and Streamlit.
+Built with Python, the Claude API (tool use), FastAPI, Streamlit, and Docker.
 
 ![Chat page waiting for confirmation](screenshot.png)
 
@@ -43,9 +43,28 @@ A prompt is a request, and a model can ignore it. The important rules are also e
 | Endless tool calls | At most 5 model calls per turn |
 | Reservation API is down | The customer gets a clear message instead of a crash |
 
-## Run it
+
+## Run it with Docker
+
+You need Docker and an Anthropic API key. Clone both repos into the same folder, because
+`compose.yaml` looks for the API next to `ai-portfolio`:
+
+```bash
+git clone https://github.com/nahom2014/reservation-api.git
+git clone https://github.com/nahom2014/ai-portfolio.git
+cd ai-portfolio/week04-reservation-assistant
+echo "ANTHROPIC_API_KEY=your-key-here" > .env
+docker compose up --build
+```
+
+Open http://localhost:8501. To stop, press Ctrl+C and run `docker compose down`.
+
+The containers use Japan time (`TZ` in each `Dockerfile`).
+
+## Run it without Docker
 
 You need Python 3.12+, [uv](https://docs.astral.sh/uv/), and an Anthropic API key.
+
 
 **1. Start the reservation API** ([separate repo](https://github.com/nahom2014/reservation-api)):
 

@@ -1,0 +1,19 @@
+services:
+  api:
+    build: ../../reservation-api
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')"]
+      start_period: 30s
+      start_interval: 1s
+      interval: 5m
+
+  assistant:
+    build: .
+    env_file: .env
+    environment:
+      API_BASE: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
