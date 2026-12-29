@@ -106,7 +106,10 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
 
 ## What I learned
 
-- Claude only *asks* to use a tool. My code decides whether to run it.
-- Prompt rules were not always enough. The assistant once suggested a 6-person room that does not
-  exist, so I gave it the room facts and kept the hard limits in code.
-- Testing the booking cap exposed a double-booking bug in the API.
+- **Claude does not call the API by itself.** It analyzes the request and says which tool is needed.
+  My program then calls the API.
+- **Testing one thing can reveal another bug.** I was testing the limit of 3 bookings per
+  conversation. When I used the same check-in date and room type again, the API accepted it, and
+  that is how I found the double-booking bug.
+- **Important rules need a double guard.** Claude can make a mistake even when the prompt has the
+  rule, but the code applies the rule every time.
