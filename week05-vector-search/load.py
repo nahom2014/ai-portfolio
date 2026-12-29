@@ -13,6 +13,7 @@ client = voyageai.Client()
 result = client.embed(POLICIES, model="voyage-4", input_type="document")
 
 with psycopg.connect(DATABASE_URL) as conn:
+    conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     # Start fresh each time, so running this twice doesn't save everything twice
     conn.execute("DROP TABLE IF EXISTS documents")
     conn.execute("""
