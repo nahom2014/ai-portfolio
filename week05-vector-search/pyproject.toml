@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "psycopg[binary]>=3.3.11",
     "python-dotenv>=1.2.5",
     "voyageai>=0.6.1",
 ]
