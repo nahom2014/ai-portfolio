@@ -1,3 +1,4 @@
+from pathlib import Path
 import psycopg
 import voyageai
 from dotenv import load_dotenv
@@ -6,22 +7,7 @@ load_dotenv()
 
 DATABASE_URL = "postgresql://hotel:localdev@localhost:5432/hotel"
 
-POLICIES = [
-    "Pets are welcome in Family rooms for an extra 3,000 yen per night.",
-    "Breakfast is served from 7:00 to 10:00 in the first-floor restaurant.",
-    "Check-in starts at 15:00. Check-out is by 11:00.",
-    "Free Wi-Fi is available in every room and in the lobby.",
-    "Parking costs 1,000 yen per night. No reservation is needed.",
-    "You can cancel for free until 3 days before your stay. After that, the fee is 50 percent.",
-    "Smoking is not allowed in any room. There is a smoking area next to the entrance.",
-    "Children under 6 stay for free when they share a bed with a parent.",
-    "The large public bath is open from 16:00 to 24:00. Towels are provided.",
-    "We can keep your luggage at the front desk before check-in and after check-out.",
-    "Plan HP-203: one night with breakfast, 12,000 yen per person.",
-    "Plan HP-230: one night with dinner, 16,000 yen per person.",
-    "Plan HP-302: two nights with breakfast, 22,000 yen per person.",
-    "Plan HP-320: two nights with dinner, 30,000 yen per person.",
-]
+POLICIES = Path("policies.txt").read_text(encoding="utf-8").splitlines()
 
 client = voyageai.Client()
 result = client.embed(POLICIES, model="voyage-4", input_type="document")

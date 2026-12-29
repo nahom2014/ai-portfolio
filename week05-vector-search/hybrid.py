@@ -7,21 +7,16 @@ from search import DATABASE_URL, search
 
 
 def keyword_search(question: str) -> list[str]:
-    # Put spaces around codes, so "HP-203はいくら" becomes "HP-203 はいくら"
-    text = re.sub(r"([A-Za-z0-9-]+)", r" \1 ", question)
+    """Find texts with the exact codes in the question, such as HP-302."""
+    codes = re.findall(r"[A-Za-z]+-[0-9]+", question)
+    if not codes:
+        return []
+    # (?![0-9]) means "no digit after it", so HP-30 does not match HP-302
+    patterns = [f"{code}(?![0-9])" for code in codes]
     with psycopg.connect(DATABASE_URL) as conn:
         rows = conn.execute(
-            """
-            WITH q AS (
-                SELECT replace(plainto_tsquery('english', %s)::text, '&', '|')::tsquery AS words
-            )
-            SELECT content
-            FROM documents, q
-            WHERE to_tsvector('english', content) @@ words
-            ORDER BY ts_rank(to_tsvector('english', content), words) DESC
-            FETCH FIRST 1 ROW WITH TIES
-            """,
-            (text,),
+            "SELECT content FROM documents WHERE content ~* ANY(%s) ORDER BY id",
+            (patterns,),
         ).fetchall()
     return [content for (content,) in rows]
 
