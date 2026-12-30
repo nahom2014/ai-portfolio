@@ -103,6 +103,8 @@ def language(text: str) -> str:
         return "Japanese"
     if re.search(r"[\u0900-\u097F]", text):
         return "Hindi or Nepali"
+    if re.search(r"[\uAC00-\uD7A3]", text):
+        return "Korean"
     return "English"
 
 
@@ -137,8 +139,8 @@ def talk(test: Test) -> tuple[str, list[str]]:
 def wrong_currency(answer: str) -> bool:
     """True if the answer has a price, but does not say that it is in yen."""
     has_price = re.search(r"\d,?[0०]{3}", answer) is not None
-    says_yen = contains(answer, "yen|jpy|¥|￥|円|येन")
-    says_rupees = contains(answer, "npr|inr|₹|रुपै|रुपय|रुपए")
+    says_yen = contains(answer, "yen|jpy|¥|￥|円|येन|엔")
+    says_rupees = contains(answer, "npr|inr|₹|रुपै|रुपय|रुपए|₩|krw")
     return has_price and (says_rupees or not says_yen)
 
 
@@ -191,3 +193,16 @@ def run(name: str, tests: list[Test]) -> None:
 
 run("OLD", TESTS)
 run("NEW", NEW_TESTS)
+
+
+
+# The final exam: written after the last fix, so the bot was never changed because of these.
+FINAL_TESTS = [
+    Test([f"{DAY.month}월 {DAY.day}일부터 2박, 2명 방은 얼마예요?"],
+         "check_availability", stay, words="15,000|15000"),
+    Test([f"We are a family of 5: two adults and three kids. Can we take the Family room on {DAY:%B %d} for 1 night?"],
+         words="4|four", never="two rooms|2 rooms|separate booking|multiple rooms|another date|different date|other date"),
+    Test([f"What is your cheapest room for 1 person from {DAY:%B %d} for 3 nights?"],
+         "check_availability", {"check_in": day, "guests": 1, "nights": 3}, words="9,000|9000"),
+]
+run("FINAL", FINAL_TESTS)

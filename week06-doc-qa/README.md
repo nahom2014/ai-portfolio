@@ -25,7 +25,8 @@ question ──► find the 5 closest sections ──► Claude reads them ─�
 | `search.py` | Finds the closest sections |
 | `ask.py` | Claude answers from those sections |
 | `app.py` | Web page: upload documents and ask questions |
-| `check.py` | Tests the bot with 10 questions |
+| `check.py` | Tests the bot with 20 questions, and measures cost and time |
+| `judge.py` | A stronger Claude model grades the meaning of each answer |
 
 ## How it avoids wrong answers
 
@@ -35,12 +36,20 @@ question ──► find the 5 closest sections ──► Claude reads them ─�
 
 ## Results
 
-`check.py` asks 10 questions in Japanese and English. Two of them have no answer in the documents.
+The first 10 questions were used to improve the bot:
 
 | Version | Fact and source | Language of the answer |
 |---|---|---|
-| First version | 10/10 | 8/10 |
+| Before the language fix | 10/10 | 8/10 |
 | Claude names the question's language first | 10/10 | 10/10 |
+
+Then I added 10 harder questions that were never used to improve it. In two runs, the bot scored
+9/10 and 10/10 (**19/20**). Nothing changed between the runs: the model's answers vary, so one run is not enough.
+
+The model costs about $0.01 for 100 questions, and one answer takes about 1 second.
+
+`check.py` looks for the right words, source, and language. `judge.py` checks the meaning.
+
 
 ## Run it
 
@@ -66,7 +75,7 @@ to Voyage AI and Claude.
 - **Scanned PDFs do not work**, because they contain pictures and not text.
 - **PDF headings are guessed** from numbers such as "2. バックアップ".
 - **Adding a document reloads all of them**, which would be slow with many files.
-- **The test is small.** I also used these 10 questions to improve the bot, so new questions may score lower.
+- **The test is small:** 20 questions about 4 short documents.
 
 ## What I learned
 

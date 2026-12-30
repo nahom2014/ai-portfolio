@@ -43,6 +43,27 @@ A prompt is a request, and a model can ignore it. The important rules are also e
 | Endless tool calls | At most 5 model calls per turn |
 | Reservation API is down | The customer gets a clear message instead of a crash |
 
+## Results
+
+`check.py` has 15 test conversations in English, Japanese, Nepali, Hindi, and Korean, and runs each one
+twice because the model's answers change. It checks which tool the bot uses, the values it sends, and the
+reply. It uses a fake hotel API, so no real bookings are made.
+
+| Version | 12 questions, asked twice | 3 new questions, written after the fixes |
+|---|---|---|
+| Before | 14/24 (58%) | not measured |
+| After | 24/24 (100%) | 6/6 |
+
+What was wrong, and how it was fixed:
+
+- **Wrong currency.** The API returns only a number, so the bot guessed from the customer's language:
+  rupees in Nepali and Hindi. The tool description now says that prices are in yen and shows an example.
+- **Impossible offers.** The bot offered another date to groups too big for any room, because the prompt
+  told it to. That rule was changed.
+
+The model costs about $0.04 for 100 conversations, and one conversation takes about 2 seconds.
+Run the test with `uv run check.py`.
+
 
 ## Run it with Docker
 
@@ -89,7 +110,7 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
 
 > **Customer:** 2026年12月28日に1名で1泊、ダブルルームはありますか？
 >
-> **Assistant:** はい、2026年12月28日、1名、1泊でダブルルームの空きがあります。料金: 1泊 15,000。ご予約をご希望でしたら「はい」とお返事ください。
+> **Assistant:** はい、2026年12月28日、1名、1泊でダブルルームの空きがあります。料金: 1泊 ¥15,000。ご予約をご希望でしたら「はい」とお返事ください。
 >
 > **Customer:** はい
 >
@@ -102,7 +123,8 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
 - **No login.** Anyone who knows a booking ID can view or cancel it.
 - **Bookings are kept in memory** and are lost when the API restarts.
 - **The booking limit is per conversation**, so starting a new chat resets it.
-- **Tested by hand.** There are no automated tests yet.
+- **The test is small** and uses a fake API, so it does not test the real API or the web page.
+- **The bot sometimes offers to find a booking by name or date**, but it can only search by booking ID.
 
 ## What I learned
 
