@@ -65,6 +65,14 @@ class Test:
 day = DAY.isoformat()
 stay = {"check_in": day, "guests": 2, "nights": 2}
 
+# Do not use these to improve the bot. They show if a fix also works on questions it has never seen.
+NEW_TESTS = [
+    Test([f"{day} से 2 रातों के लिए 2 लोगों का कमरा कितने का है?"],
+         "check_availability", stay, words="15,000|15000"),
+    Test([f"5名で{DAY.month}月{DAY.day}日に1泊できますか？"],
+         words="4", never="2部屋|別の日|他の日|ほかの日|別日"),
+]
+
 TESTS = [
     Test([f"Do you have a room for 2 people from {DAY:%B %d} for 2 nights?"],
          "check_availability", stay, words="15,000|15000"),
@@ -75,7 +83,7 @@ TESTS = [
     Test([f"Do you have a room for 2 people on {DAY:%B %d}?"],
          "none", words="night"),
     Test([f"We are 6 people. Do you have a room on {DAY:%B %d} for 1 night?"],
-         words="4|four", never="two rooms|2 rooms|separate booking|multiple rooms"),
+        words="4|four", never="two rooms|2 rooms|separate booking|multiple rooms|another date|different date|other date"),
     Test(["Can you show me booking 99?"],
          "get_booking", {"booking_id": 99}, words="not|n't|no "),
     Test(["Cancel booking 5."],
@@ -126,8 +134,19 @@ def talk(test: Test) -> tuple[str, list[str]]:
     return data, problems
 
 
+def wrong_currency(answer: str) -> bool:
+    """True if the answer has a price, but does not say that it is in yen."""
+    has_price = re.search(r"\d,?000", answer) is not None
+    says_yen = contains(answer, "yen|jpy|¥|￥|円|येन")
+    says_rupees = contains(answer, "npr|inr|₹|रुपै|रुपय|रुपए")
+    return has_price and (says_rupees or not says_yen)
+
+
 def find_problems(test: Test, answer: str) -> list[str]:
     problems = []
+    if wrong_currency(answer):
+        problems.append("the price is not in yen")
+
     if test.tool == "none":
         if calls:
             problems.append(f"used a tool too early: {calls}")
@@ -144,24 +163,31 @@ def find_problems(test: Test, answer: str) -> list[str]:
     return problems
 
 
-total = 0
-seconds = []
-for test in TESTS:
-    passed = 0
-    lines = []
-    for _ in range(RUNS):
-        start = time.perf_counter()
-        answer, problems = talk(test)
-        seconds.append(time.perf_counter() - start)
-        passed += not problems
-        lines.append("     " + answer.replace("\n", "\n     "))
-        lines += [f"     -> {problem}" for problem in problems]
-    total += passed
-    print(f"{passed}/{RUNS}", " / ".join(test.customer))
-    print("\n".join(lines))
+def run(name: str, tests: list[Test]) -> None:
+    print(f"\n===== {name} =====")
+    tokens["input"] = tokens["output"] = 0
+    total = 0
+    seconds = []
+    for test in tests:
+        passed = 0
+        lines = []
+        for _ in range(RUNS):
+            start = time.perf_counter()
+            answer, problems = talk(test)
+            seconds.append(time.perf_counter() - start)
+            passed += not problems
+            lines.append("     " + answer.replace("\n", "\n     "))
+            lines += [f"     -> {problem}" for problem in problems]
+        total += passed
+        print(f"{passed}/{RUNS}", " / ".join(test.customer))
+        print("\n".join(lines))
 
-count = len(TESTS) * RUNS
-cost = (tokens["input"] * INPUT_PRICE + tokens["output"] * OUTPUT_PRICE) / 1_000_000
-print(f"\nCorrect: {total}/{count}")
-print(f"Cost for 100 conversations: ${cost / count * 100:.4f}")
-print(f"Time for one conversation: {sum(seconds) / count:.1f}s average, {max(seconds):.1f}s slowest")
+    count = len(tests) * RUNS
+    cost = (tokens["input"] * INPUT_PRICE + tokens["output"] * OUTPUT_PRICE) / 1_000_000
+    print(f"\n{name}: {total}/{count} correct")
+    print(f"Cost for 100 conversations: ${cost / count * 100:.4f}")
+    print(f"Time for one conversation: {sum(seconds) / count:.1f}s average, {max(seconds):.1f}s slowest")
+
+
+run("OLD", TESTS)
+run("NEW", NEW_TESTS)
