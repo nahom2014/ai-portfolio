@@ -136,7 +136,7 @@ def talk(test: Test) -> tuple[str, list[str]]:
 
 def wrong_currency(answer: str) -> bool:
     """True if the answer has a price, but does not say that it is in yen."""
-    has_price = re.search(r"\d,?000", answer) is not None
+    has_price = re.search(r"\d,?[0०]{3}", answer) is not None
     says_yen = contains(answer, "yen|jpy|¥|￥|円|येन")
     says_rupees = contains(answer, "npr|inr|₹|रुपै|रुपय|रुपए")
     return has_price and (says_rupees or not says_yen)

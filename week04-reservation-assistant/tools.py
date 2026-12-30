@@ -40,6 +40,7 @@ TOOLS = [
         "number of guests, and number of nights. Use this before offering a booking or "
         "answering any question about room availability. Returns each free room with its id, "
         "name, price per night, and capacity. "
+        "All prices are in Japanese yen. In every language, write each price only as ¥ and the number, for example ¥15,000. "
         "The hotel has Single, Double, and Family rooms; if one is missing from the results, "
         "it is already booked for those dates or too small for the group. "
         "Does not reserve anything."
