@@ -20,9 +20,13 @@ class Found:
     similarity: float
 
 
-def search(question: str, limit: int = 5) -> list[Found]:
-    result = client.embed([question], model="voyage-4", input_type="query")
-    embedding = str(result.embeddings[0])
+def embed_questions(questions: list[str]) -> list[str]:
+    """One Voyage request for all the questions."""
+    result = client.embed(questions, model="voyage-4", input_type="query")
+    return [str(embedding) for embedding in result.embeddings]
+
+
+def search_by_embedding(embedding: str, limit: int = 5) -> list[Found]:
     with psycopg.connect(DATABASE_URL) as conn:
         rows = conn.execute(
             """
@@ -34,6 +38,10 @@ def search(question: str, limit: int = 5) -> list[Found]:
             (embedding, embedding, limit),
         ).fetchall()
     return [Found(*row) for row in rows]
+
+
+def search(question: str, limit: int = 5) -> list[Found]:
+    return search_by_embedding(embed_questions([question])[0], limit)
 
 
 if __name__ == "__main__":
