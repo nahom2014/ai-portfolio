@@ -1,0 +1,17 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: docqa
+      POSTGRES_PASSWORD: localdev
+      POSTGRES_DB: docqa
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "docqa"]
+      interval: 2s
+
+volumes:
+  dbdata:
