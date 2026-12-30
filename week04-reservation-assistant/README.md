@@ -135,3 +135,8 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
   that is how I found the double-booking bug.
 - **Important rules need a double guard.** Claude can make a mistake even when the prompt has the
   rule, but the code applies the rule every time.
+- **If the data is unclear, the AI guesses.** The API sent only a number for the price, so the bot chose
+  the currency from the customer's language and said rupees. Telling it that prices are in yen, with an
+  example, fixed it.
+- **One right answer can be luck.** AI can answer the same question differently each time, so I ask every
+  question twice to measure the accuracy better.
