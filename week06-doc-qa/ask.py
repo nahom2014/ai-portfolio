@@ -1,5 +1,5 @@
 import sys
-
+from dataclasses import dataclass
 import anthropic
 from dotenv import load_dotenv
 from pydantic import BaseModel
@@ -37,7 +37,15 @@ class Answer(BaseModel):
     sources: list[int]
 
 
-def answer_from(question: str, sections: list[Found]) -> tuple[Answer, list[Found]]:
+@dataclass
+class Reply:
+    result: Answer
+    used: list[Found]
+    input_tokens: int
+    output_tokens: int
+
+
+def answer_from(question: str, sections: list[Found]) -> Reply:
     # A: put them in one message, with numbers
     numbered = "\n\n".join(
         f"[{number}] {section.source} / {section.section}\n{section.content}"
@@ -59,14 +67,15 @@ def answer_from(question: str, sections: list[Found]) -> tuple[Answer, list[Foun
 
     # Turn the numbers back into real sections, and ignore numbers that don't exist
     used = [section for number, section in enumerate(sections, start=1) if number in result.sources]
-    return result, used
+    return Reply(result, used, response.usage.input_tokens, response.usage.output_tokens)
 
 
 
 
 def ask(question: str) -> tuple[Answer, list[Found]]:
     # R: find the closest sections, then do A and G
-    return answer_from(question, search(question))
+    reply = answer_from(question, search(question))
+    return reply.result, reply.used
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
