@@ -42,6 +42,8 @@ A prompt is a request, and a model can ignore it. The important rules are also e
 | Very long messages | Rejected above 500 characters, before reaching Claude |
 | Endless tool calls | At most 5 model calls per turn |
 | Reservation API is down | The customer gets a clear message instead of a crash |
+| Strangers using the demo | An access code is needed before the chat opens |
+| High costs | At most 100 messages per day for all visitors together |
 
 ## Results
 
@@ -75,6 +77,7 @@ git clone https://github.com/nahom2014/reservation-api.git
 git clone https://github.com/nahom2014/ai-portfolio.git
 cd ai-portfolio/week04-reservation-assistant
 echo "ANTHROPIC_API_KEY=your-key-here" > .env
+echo "ACCESS_CODE=choose-your-own-code" >> .env
 docker compose up --build
 ```
 
@@ -101,6 +104,7 @@ uv run uvicorn app:app
 git clone https://github.com/nahom2014/ai-portfolio.git
 cd ai-portfolio/week04-reservation-assistant
 echo "ANTHROPIC_API_KEY=your-key-here" > .env
+echo "ACCESS_CODE=choose-your-own-code" >> .env
 uv run streamlit run app.py
 ```
 
@@ -125,6 +129,8 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
 - **The booking limit is per conversation**, so starting a new chat resets it.
 - **The test is small** and uses a fake API, so it does not test the real API or the web page.
 - **The bot sometimes offers to find a booking by name or date**, but it can only search by booking ID.
+- **The daily message count is kept in memory**, so restarting the app sets it back to 0.
+
 
 ## What I learned
 

@@ -9,7 +9,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
-COPY app.py agents.py tools.py ./
+COPY app.py agents.py tools.py guard.py ./
 
 ENV PATH="/app/.venv/bin:$PATH"
 ENV TZ=Asia/Tokyo

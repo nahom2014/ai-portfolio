@@ -1,7 +1,7 @@
 import streamlit as st
 
 from agents import run_until_reply, finish_confirmed, log, check_message, new_state
-
+from guard import LIMIT_MESSAGE, code_is_right, code_is_set, use_message
 
 def advance(kind, data):
     if kind == "text":
@@ -20,6 +20,23 @@ def decide(approved):
 
 
 st.title("Hotel Reservation Assistant")
+
+
+if not code_is_set():
+    st.error("ACCESS_CODE is missing. Add it to the .env file, then restart.")
+    st.stop()
+
+if not st.session_state.get("allowed"):
+    with st.form("access"):
+        typed = st.text_input("Access code", type="password")
+        entered = st.form_submit_button("Enter")
+    if entered:
+        if code_is_right(typed):
+            st.session_state.allowed = True
+            st.rerun()
+        st.error("Wrong code.")
+    st.stop()
+
 
 if "messages" not in st.session_state:
     st.session_state.messages = []   # full history sent to Claude
@@ -43,6 +60,8 @@ if st.session_state.pending is not None:
 user_text = st.chat_input("Type your message")
 if user_text and st.session_state.pending is None:
     problem = check_message(user_text)
+    if problem is None and not use_message():
+        problem = LIMIT_MESSAGE
     if problem:
         st.session_state.shown.append(("assistant", problem))
         st.rerun()
