@@ -1,0 +1,25 @@
+# Extra settings for the server. Use it together with compose.yaml:
+# docker compose -f compose.yaml -f compose.server.yaml up -d --build
+services:
+  api:
+    restart: unless-stopped
+
+  assistant:
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - assistant
+
+volumes:
+  caddy_data:
