@@ -10,6 +10,13 @@ def advance(kind, data):
     else:
         st.session_state.pending = data
 
+def confirm_text(block):
+    d = block.input
+    if block.name == "create_booking":
+        return (f"**Book this room?** Room ID: {d.get('room_id')}, check-in: {d.get('check_in')}, "
+                f"guests: {d.get('guests')}, nights: {d.get('nights')}")
+    return f"**Cancel this booking?** Booking ID: {d.get('booking_id')}"
+
 
 def decide(approved):
     finish_confirmed(st.session_state.messages, st.session_state.pending,
@@ -18,6 +25,10 @@ def decide(approved):
     advance(kind, data)
     st.rerun()
 
+# iPhones zoom in when you tap a box with text smaller than 16px
+st.html("""<style>
+.st-key-access_code input, .st-key-chat textarea { font-size: 16px; }
+</style>""")
 
 st.title("Hotel Reservation Assistant")
 
@@ -28,7 +39,7 @@ if not code_is_set():
 
 if not st.session_state.get("allowed"):
     with st.form("access"):
-        typed = st.text_input("Access code", type="password")
+        typed = st.text_input("Access code", type="password", key="access_code")
         entered = st.form_submit_button("Enter")
     if entered:
         if code_is_right(typed):
@@ -50,14 +61,14 @@ for role, text in st.session_state.shown:
 
 if st.session_state.pending is not None:
     block = st.session_state.pending["block"]
-    st.warning(f"Please confirm: {block.name} with {block.input}")
+    st.warning(confirm_text(block))    
     col1, col2 = st.columns(2)
     if col1.button("Confirm"):
         decide(True)
     if col2.button("Cancel"):
         decide(False)
 
-user_text = st.chat_input("Type your message")
+user_text = st.chat_input("Type your message", key="chat")
 if user_text and st.session_state.pending is None:
     problem = check_message(user_text)
     if problem is None and not use_message():
