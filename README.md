@@ -39,5 +39,4 @@ Python, Claude API, Voyage AI embeddings, PostgreSQL + pgvector, FastAPI, Stream
 |---|---|
 | [week02-llm-basics](week02-llm-basics) | First API calls, chat history, and streaming |
 | [week03-prompt-engineering](week03-prompt-engineering) | Classifying customer messages in four languages, with JSON output |
-| [week04-tool-use](week04-tool-use) | Notes on how tool use works |
 | [week05-vector-search](week05-vector-search) | Searching hotel policies by meaning, with test results |

@@ -8,6 +8,22 @@ Built with Python, the Claude API (tool use), FastAPI, Streamlit, and Docker.
 
 ![Chat page waiting for confirmation](screenshot.png)
 
+
+
+## Demo
+
+**[Watch the 45-second video](images/demo.mp4)**, recorded on my phone. The app ran on AWS with https
+in January 2027. I deleted the server afterwards to save cost.
+
+| The customer must click Confirm | Booking in Japanese |
+|---|---|
+| <img src="images/confirm.png" width="300"> | <img src="images/japanese.png" width="300"> |
+
+| The same chat, now in Hindi | The 4th booking is refused |
+|---|---|
+| <img src="images/hindi.png" width="300"> | <img src="images/limit.png" width="300"> |
+
+
 ## How it works
 
 ```
@@ -152,3 +168,4 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
   example, fixed it.
 - **One right answer can be luck.** AI can answer the same question differently each time, so I ask every
   question twice to measure the accuracy better.
+  
