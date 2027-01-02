@@ -1,8 +1,15 @@
+import json
 import os
 from datetime import date
 import httpx
 
 API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")
+
+
+def rooms_with_yen(rooms: list[dict]) -> str:
+    """Write each price as ¥15,000, so Claude does not have to guess the currency."""
+    return json.dumps([{**room, "price_per_night": f"¥{room['price_per_night']:,}"} for room in rooms],
+                      ensure_ascii=False)
 
 
 def check_availability(check_in: str, guests: int, nights: int) -> str:
@@ -11,7 +18,7 @@ def check_availability(check_in: str, guests: int, nights: int) -> str:
         params={"check_in": check_in, "guests": guests, "nights": nights},
     )
     response.raise_for_status()
-    return response.text
+    return rooms_with_yen(response.json())
 
 def create_booking(room_id: int, check_in: str, guests: int, nights: int) -> str:
     response = httpx.post(

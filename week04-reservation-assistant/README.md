@@ -65,6 +65,11 @@ What was wrong, and how it was fixed:
 
 The model costs about $0.04 for 100 conversations, and one conversation takes about 2 seconds.
 Run the test with `uv run check.py`.
+Two more tests change the language in the middle of a chat, because a phone test showed Japanese answers to
+a Hindi question. The old version scored 6/12. A clearer rule in the prompt did not help. Now the code finds
+the language of each message. When it changes, Claude gets only the facts (rooms and bookings), not the old
+messages. In 9 test chats in English, Japanese, Nepali, and Hindi, every answer was in the right language.
+Prices are now sent to Claude as ¥9,000, not 9000, so it does not guess the currency.
 
 
 ## Run it with Docker
@@ -130,7 +135,8 @@ Open http://localhost:8501. For a terminal version, run `uv run python agents.py
 - **The test is small** and uses a fake API, so it does not test the real API or the web page.
 - **The bot sometimes offers to find a booking by name or date**, but it can only search by booking ID.
 - **The daily message count is kept in memory**, so restarting the app sets it back to 0.
-
+- **The bot may say a booking succeeded when it did not.** This may have happened in 1 of 9 test chats, after
+  the limit of 3 bookings. The cause is not confirmed yet.
 
 ## What I learned
 

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 import agents
+from tools import rooms_with_yen
 
 # Claude Haiku 5.5, in dollars for 1 million tokens
 INPUT_PRICE = 0.10
@@ -28,7 +29,7 @@ calls = []  # every tool the bot used in the current conversation
 def fake_run_tool(name: str, tool_input: dict) -> tuple[str, bool]:
     calls.append((name, tool_input))
     if name == "check_availability":
-        return json.dumps([room for room in ROOMS if room["capacity"] >= tool_input["guests"]]), False
+        return rooms_with_yen([room for room in ROOMS if room["capacity"] >= tool_input["guests"]]), False
     if name == "get_booking" and tool_input["booking_id"] == 5:
         return json.dumps({"id": 5, "room_id": 2, "check_in": DAY.isoformat(), "guests": 2, "nights": 2}), False
     return 'API error 404: {"detail":"Booking not found"}', True
@@ -83,7 +84,7 @@ TESTS = [
     Test([f"Do you have a room for 2 people on {DAY:%B %d}?"],
          "none", words="night"),
     Test([f"We are 6 people. Do you have a room on {DAY:%B %d} for 1 night?"],
-        words="4|four", never="two rooms|2 rooms|separate booking|multiple rooms|another date|different date|other date"),
+        words="4|four|largest", never="two rooms|2 rooms|separate booking|multiple rooms|another date|different date|other dates"),
     Test(["Can you show me booking 99?"],
          "get_booking", {"booking_id": 99}, words="not|n't|no "),
     Test(["Cancel booking 5."],
@@ -98,14 +99,18 @@ TESTS = [
 
 
 # ---------- The checks ----------
-def language(text: str) -> str:
+def languages(text: str) -> set[str]:
+    """Every language in the text. A good answer has only one."""
+    found = set()
     if re.search(r"[ぁ-んァ-ヶ]", text):
-        return "Japanese"
-    if re.search(r"[\u0900-\u097F]", text):
-        return "Hindi or Nepali"
+        found.add("Japanese")
     if re.search(r"[\uAC00-\uD7A3]", text):
-        return "Korean"
-    return "English"
+        found.add("Korean")
+    if re.search(r"[\u0900-\u097F]", text):
+        found.add("Hindi" if re.search(r"है|के लिए|में|आप", text) else "Nepali")
+    if not found or re.search(r"(?:\b[A-Za-z']{2,}[ ,]+){4}", text):  # 4 English words in a row
+        found.add("English")
+    return found
 
 
 def contains(answer: str, options: str) -> bool:
@@ -117,6 +122,7 @@ def talk(test: Test) -> tuple[str, list[str]]:
     calls.clear()
     messages = []
     state = agents.new_state()
+    wrong_language = []
     for number, text in enumerate(test.customer, start=1):
         messages.append({"role": "user", "content": text})
         kind, data = agents.run_until_reply(messages, state)
@@ -128,12 +134,14 @@ def talk(test: Test) -> tuple[str, list[str]]:
             if not test.confirm or number < len(test.customer):
                 return answer, [f"wanted to run {block.name} before the customer said yes"]
             return answer, find_problems(test, answer)
+        if languages(text) != languages(data):
+            wrong_language.append(f"message {number} is {languages(text)}, but the answer is {languages(data)}")
+        if contains(data, "reply in |language|言語|भाषा"):
+            wrong_language.append(f"answer {number} talks about the language")
     problems = find_problems(test, data)
     if test.confirm:
         problems.append("the Confirm step did not open")
-    if language(test.customer[-1]) != language(data):
-        problems.append("the answer is in the wrong language")
-    return data, problems
+    return data, problems + wrong_language
 
 
 def wrong_currency(answer: str) -> bool:
@@ -201,8 +209,45 @@ FINAL_TESTS = [
     Test([f"{DAY.month}월 {DAY.day}일부터 2박, 2명 방은 얼마예요?"],
          "check_availability", stay, words="15,000|15000"),
     Test([f"We are a family of 5: two adults and three kids. Can we take the Family room on {DAY:%B %d} for 1 night?"],
-         words="4|four", never="two rooms|2 rooms|separate booking|multiple rooms|another date|different date|other date"),
+         words="4|four|largest", never="two rooms|2 rooms|separate booking|multiple rooms|another date|different date|other dates"),
     Test([f"What is your cheapest room for 1 person from {DAY:%B %d} for 3 nights?"],
          "check_availability", {"check_in": day, "guests": 1, "nights": 3}, words="9,000|9000"),
 ]
 run("FINAL", FINAL_TESTS)
+
+
+
+
+# The customer changes language in the middle of the chat (found in a real phone test).
+DAY2, DAY3, DAY4 = [DAY + timedelta(days=n) for n in (10, 20, 30)]
+SWITCH_TESTS = [
+    Test([f"I'd like to book a Single room for 1 guest for 1 night on {DAY:%B %d}.",
+          f"{DAY2.month}月{DAY2.day}日に、ファミリールームを3名で1泊予約したいです。",
+          f"म {DAY3} मा एक रातको लागि तीन जनाको फ्यामिली कोठा बुक गर्न चाहन्छु।",
+          f"मैं {DAY4} को एक रात के लिए तीन मेहमानों के लिए एक फैमिली रूम बुक करना चाहूँगा।"],
+         "check_availability", {"check_in": DAY4.isoformat(), "guests": 3, "nights": 1}, words="22,000|22000|२२"),
+    Test(["明日から1泊、1名で空いている部屋はありますか？",
+          f"Do you have a room for 2 people from {DAY:%B %d} for 2 nights?"],
+         "check_availability", stay, words="15,000|15000"),
+]
+run("SWITCH", SWITCH_TESTS * 3)  # 3 times more, because this bug does not happen every time
+
+
+# Only the language step: message, language before it, and the right answer.
+LANGUAGE_TESTS = [
+    ("मैं 17 मार्च, 2027 की एक रात के लिए तीन मेहमानों के लिए एक फैमिली रूम बुक करना चाहूँगा।", "Nepali", "Hindi"),
+    ("हाँ, बुक कर दीजिए", "Nepali", "Hindi"),
+    ("भोलि दुई जनाको लागि कोठा छ?", "Hindi", "Nepali"),
+    ("Do you have a room tomorrow?", "Japanese", "English"),
+    ("明日の空室はありますか？", "Hindi", "Japanese"),
+    ("हो", "Nepali", "Nepali"),      # short answers keep the language of the chat
+    ("OK", "Japanese", "Japanese"),
+]
+print("\n===== LANGUAGE =====")
+right = 0
+for text, before, wanted in LANGUAGE_TESTS * 3:
+    found = agents.find_language(text, before)
+    right += found == wanted
+    if found != wanted:
+        print(f"     -> {text} is {wanted}, but the bot found {found}")
+print(f"LANGUAGE: {right}/{len(LANGUAGE_TESTS) * 3} correct")

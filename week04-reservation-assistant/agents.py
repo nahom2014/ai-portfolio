@@ -1,5 +1,6 @@
 import datetime
 import json
+import re
 
 import anthropic
 from dotenv import load_dotenv
@@ -15,12 +16,10 @@ Use the tools to check availability, create bookings, look up bookings, and canc
 Never invent prices, availability, or booking details. If a tool fails, say so honestly.
 Before you create or cancel a booking, summarize the details (room, dates, guests, nights) and ask the customer to confirm. Only call the tool after a clear yes.
 Do not promise to check again later or contact anyone on the customer's behalf. You can only help during this conversation.
-Reply in the same language the customer uses.
 Only say a booking exists if a tool result in this conversation shows it. Do not rely on memory for booking status or availability.
 Each booking is for one room. The largest room holds 4 guests (Family). Never suggest splitting a group into several bookings, and never suggest a room for more guests than its capacity.
 If the customer asks for more than 4 guests, say that one room cannot hold that many guests on any date, and offer to check a smaller group. Do not suggest another date or any other way to arrange the group.
 Only offer rooms, prices, or availability that a tool result in this conversation shows.
-Reply directly in the customer's language. Do not announce the language or comment on it.
 """
 
 def log(event, data):
@@ -31,7 +30,7 @@ def log(event, data):
 MAX_BOOKINGS_PER_CONVERSATION = 3
 
 def new_state():
-    return {"bookings_made": 0}
+    return {"bookings_made": 0, "language": "", "facts": []}
 
 
 MAX_MESSAGE_CHARS = 500
@@ -50,15 +49,53 @@ def tool_result(block, output, is_error):
         "is_error": is_error,
     }
 
+
+def find_language(text, previous):
+    """Ask Claude which language the customer wrote in. Returns one word, for example Hindi."""
+    short = len(text) <= 5 or (text.isascii() and len(text.split()) == 1)  # "はい", "OK", "Double"
+    if previous and short:
+        return previous
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=10,
+        thinking={"type": "disabled"},
+        # Do not write a language name here: Claude copies it
+        system="Which language is the text written in? Answer with one word: the English name of the language.",
+        messages=[{"role": "user", "content": f"<message>{text}</message>"}],
+    )
+    word = "".join(block.text for block in response.content if block.type == "text").strip(" .\n")
+    # Accept only one word, so a customer cannot put other instructions here
+    return word if re.fullmatch(r"[A-Za-z]{3,15}", word) else previous or "English"
+
+
+def check_language(messages, state):
+    """If the customer changed language, start a new history with only the facts.
+    Old messages in another language make Claude answer in the wrong language."""
+    text = messages[-1]["content"]
+    previous = state["language"]
+    state["language"] = find_language(text, previous)
+    if previous and state["language"] != previous:
+        facts = "\n".join(state["facts"])
+        messages[:] = [{"role": "user", "content": f"<earlier_tool_results>\n{facts}\n</earlier_tool_results>\n\n{text}"}]
+
+
+def add_fact(state, block, output):
+    state["facts"].append(f"{block.name} {json.dumps(block.input)} -> {output}")
+
+
 def run_until_reply(messages, state):
     """Ask Claude until it gives a text answer, or until it asks for a tool that needs confirmation.
     Returns ("text", answer) or ("confirm", pending)."""
+    if isinstance(messages[-1]["content"], str):  # a new message from the customer
+        check_language(messages, state)
+    language_rule = f"Write the whole reply in {state['language']}. Do not mention the language."
+
     for _ in range(5):
         response = client.messages.create(
             model=MODEL,
             max_tokens=1024,
             thinking={"type": "disabled"},
-            system=f"Today's date is {datetime.date.today().isoformat()}.\n{SYSTEM}",
+            system=f"Today's date is {datetime.date.today().isoformat()}.\n{SYSTEM}{language_rule}",
             tools=TOOLS,
             messages=messages,
         )
@@ -90,6 +127,7 @@ def run_until_reply(messages, state):
                     results.append(tool_result(block, "Only one booking change can be confirmed at a time.", True))
                 continue
             output, is_error = run_tool(block.name, block.input)
+            add_fact(state, block, output)
             log("tool", {"name": block.name, "input": block.input, "output": output, "is_error": is_error})
             results.append(tool_result(block, output, is_error))
 
@@ -112,6 +150,7 @@ def finish_confirmed(messages, pending, approved, state):
             state["bookings_made"] += 1
     else:
         output, is_error = "The customer did not confirm. Nothing was booked or cancelled.", True
+    add_fact(state, block, output)
     log("tool", {"name": block.name, "input": block.input, "output": output,
                  "is_error": is_error, "approved": approved})
     messages.append({"role": "user", "content": pending["results"] + [tool_result(block, output, is_error)]})
